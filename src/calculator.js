@@ -3,9 +3,28 @@
 'use strict';
 
 /**
- * Node.js CLI calculator supporting only the four basic operations:
- * addition (+), subtraction (-), multiplication (*), and division (/).
+ * Node.js CLI calculator supporting basic and common mathematical operations.
  */
+
+function modulo(a, b) {
+  if (b === 0) {
+    throw new Error('Cannot calculate modulo by zero.');
+  }
+
+  return a % b;
+}
+
+function power(base, exponent) {
+  return base ** exponent;
+}
+
+function squareRoot(n) {
+  if (n < 0) {
+    throw new Error('Cannot calculate the square root of a negative number.');
+  }
+
+  return Math.sqrt(n);
+}
 
 const OPERATIONS = {
   '+': (left, right) => left + right,
@@ -28,18 +47,31 @@ const OPERATIONS = {
 
     return left / right;
   },
+  '%': modulo,
+  modulo,
+  '^': power,
+  power,
+  sqrt: squareRoot,
+  squareRoot,
 };
+
+const UNARY_OPERATIONS = new Set(['sqrt', 'squareRoot']);
 
 function calculate(operation, left, right) {
   const operationFunction = OPERATIONS[operation];
 
   if (!operationFunction) {
     throw new Error(
-      'Unsupported operation. Use +, -, *, /, add, subtract, multiply, or divide.',
+      'Unsupported operation. Use +, -, *, /, %, ^, sqrt, add, subtract, multiply, divide, modulo, or power.',
     );
   }
 
-  if (!Number.isFinite(left) || !Number.isFinite(right)) {
+  if (UNARY_OPERATIONS.has(operation) && !Number.isFinite(left)) {
+    throw new Error('The operand must be a valid number.');
+  }
+
+  if (!UNARY_OPERATIONS.has(operation)
+    && (!Number.isFinite(left) || !Number.isFinite(right))) {
     throw new Error('Both operands must be valid numbers.');
   }
 
@@ -47,19 +79,23 @@ function calculate(operation, left, right) {
 }
 
 function printUsage() {
-  console.error('Usage: node src/calculator.js <operation> <number> <number>');
-  console.error('Operations: +, -, *, /');
+  console.error(
+    'Usage: node src/calculator.js <operation> <number> [<number>]',
+  );
+  console.error('Operations: +, -, *, /, %, ^, sqrt');
 }
 
 function main(args) {
-  if (args.length !== 3) {
+  const [operation, leftInput, rightInput] = args;
+  const expectedArgumentCount = UNARY_OPERATIONS.has(operation) ? 2 : 3;
+
+  if (args.length !== expectedArgumentCount) {
     printUsage();
     return 1;
   }
 
-  const [operation, leftInput, rightInput] = args;
   const left = Number(leftInput);
-  const right = Number(rightInput);
+  const right = rightInput === undefined ? undefined : Number(rightInput);
 
   try {
     console.log(calculate(operation, left, right));
@@ -74,4 +110,4 @@ if (require.main === module) {
   process.exitCode = main(process.argv.slice(2));
 }
 
-module.exports = { calculate };
+module.exports = { calculate, modulo, power, squareRoot };
